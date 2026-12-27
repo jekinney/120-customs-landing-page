@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>120 Customs: vehicle tracker and forums</title>
+  <meta name="description" content="Track maintenance, fuel and builds for every vehicle you own with the free 120 Customs tracker. Forums for vehicle questions are coming soon.">
+  <link rel="canonical" href="https://120customs.com/">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta property="og:site_name" content="120 Customs">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="120 Customs">
+  <meta property="og:description" content="A free tracker for maintenance, fuel and builds. Forums for vehicle questions are coming soon.">
+  <meta property="og:url" content="https://120customs.com/">
+  <meta property="og:image" content="https://120customs.com/brand/logo.png">
+  <meta property="og:image:alt" content="120 Customs logo">
+  <meta name="twitter:card" content="summary">
+  <style>
+    /* Same colors and layout as the tracker: keep in step with web/src/style.css and web/src/App.vue in 120-customs-tracker. */
+    :root {
+      --bg:#fff; --surface:#f5f5f4; --surface-2:#e7e5e4; --fg:#0a0a0a; --muted:#57534e; --line:#d6d3d1;
+      --accent:#d5ad31; --accent-strong:#7d6000; --accent-fg:#0a0a0a;
+      color-scheme:light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:#0a0a0a; --surface:#171717; --surface-2:#262626; --fg:#fafafa; --muted:#a3a3a3; --line:#2e2e2e;
+        --accent-strong:#e3c55b;
+        color-scheme:dark;
+      }
+    }
+
+    *, *::before, *::after { box-sizing:border-box; }
+    html { scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
+    body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    h1, h2, h3, p, ul { margin:0; padding:0; }
+    ul { list-style:none; }
+    a { color:var(--accent-strong); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    img { display:block; }
+    .icon { width:1.5rem; height:1.5rem; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+    .muted { color:var(--muted); }
+    .skip { position:absolute; left:-999px; }
+    .skip:focus { left:1rem; top:1rem; z-index:2; padding:.5rem 1rem; background:var(--accent); color:var(--accent-fg); border-radius:.5rem; }
+
+    .brand { display:flex; align-items:center; gap:.75rem; color:var(--fg); font-weight:700; letter-spacing:.025em; white-space:nowrap; }
+    .brand:hover { text-decoration:none; }
+
+    /* Phones: top bar and bottom bar. Wide screens: sidebar. */
+    .side { display:none; }
+    .top { padding:max(.75rem, env(safe-area-inset-top)) 1rem .75rem; border-bottom:1px solid var(--line); }
+    .top .brand { gap:.5rem; }
+    .bottom { position:fixed; inset:auto 0 0; display:grid; grid-template-columns:repeat(3, 1fr); background:var(--surface); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+    .bottom a { display:flex; flex-direction:column; align-items:center; gap:.125rem; padding:.5rem 0; font-size:.75rem; color:var(--muted); }
+    .bottom a[aria-current] { color:var(--accent-strong); font-weight:600; }
+
+    main { padding:1.5rem 1rem; }
+    .page { max-width:64rem; margin:0 auto; display:grid; gap:3rem; }
+    section { scroll-margin-top:1.5rem; }
+
+    .hero { display:grid; gap:2rem; align-items:center; padding:2.5rem 1.5rem; background:var(--surface); border:1px solid var(--line); border-radius:1.5rem; }
+    .hero h1 { font-size:2.25rem; line-height:1.15; font-weight:800; text-wrap:balance; }
+    .hero p { margin-top:1.25rem; max-width:36rem; font-size:1.125rem; color:var(--muted); }
+    .hero img { display:none; }
+    .actions { display:flex; flex-wrap:wrap; gap:.75rem; margin-top:1.25rem; }
+    .btn { display:inline-block; padding:.75rem 1.25rem; border:1px solid var(--line); border-radius:.5rem; font-size:1.125rem; font-weight:600; color:var(--fg); }
+    .btn:hover { background:var(--surface-2); text-decoration:none; }
+    .btn.primary { background:var(--accent); border-color:var(--accent); color:var(--accent-fg); }
+    .btn.primary:hover { filter:brightness(.95); }
+
+    .head { display:flex; flex-wrap:wrap; align-items:center; gap:.25rem .75rem; }
+    .head h2 { font-size:1.5rem; line-height:1.3; }
+    .intro { margin-top:.25rem; max-width:42rem; color:var(--muted); }
+    .links { display:flex; flex-wrap:wrap; gap:.5rem 1.5rem; margin-top:1rem; font-weight:500; }
+    .soon { padding:.05rem .6rem; border-radius:999px; background:var(--accent); color:var(--accent-fg); font-size:.75rem; font-weight:700; white-space:nowrap; }
+
+    .cards { display:grid; gap:1rem; margin-top:1rem; }
+    .cards li { padding:1.25rem; background:var(--surface); border:1px solid var(--line); border-radius:1rem; }
+    .cards h3, .board h3 { font-size:1rem; font-weight:600; }
+    .cards p, .board p { margin-top:.25rem; font-size:.875rem; color:var(--muted); }
+
+    /* Forum index: one row per section. */
+    .board { margin-top:1rem; background:var(--surface); border:1px solid var(--line); border-radius:1rem; overflow:hidden; }
+    .board > p { margin:0; padding:.6rem 1.25rem; background:var(--surface-2); color:var(--fg); font-weight:600; }
+    .board li { display:flex; gap:1rem; align-items:center; padding:1rem 1.25rem; border-top:1px solid var(--line); }
+    .board li p { margin-top:0; }
+    .board .icon { color:var(--accent-strong); }
+
+    footer { padding:1rem 1rem 6rem; border-top:1px solid var(--line); font-size:.75rem; color:var(--muted); }
+    footer ul { display:flex; flex-wrap:wrap; justify-content:center; gap:.25rem 1.25rem; }
+    footer p { margin-top:.75rem; text-align:center; }
+
+    @media (min-width: 40rem) {
+      .cards { grid-template-columns:1fr 1fr; }
+    }
+    @media (min-width: 48rem) {
+      .shell { display:flex; min-height:100vh; }
+      .top, .bottom { display:none; }
+      .side { position:sticky; top:0; height:100vh; width:15rem; flex:none; display:flex; flex-direction:column; background:var(--surface); border-right:1px solid var(--line); overflow-y:auto; }
+      .side .brand { padding:1.25rem; font-size:1.125rem; }
+      .side nav { flex:1; display:flex; flex-direction:column; gap:.25rem; padding:0 .75rem; }
+      .side nav a { display:flex; align-items:center; gap:.75rem; padding:.5rem .75rem; border-radius:.5rem; color:var(--muted); }
+      .side nav a:hover { background:var(--surface-2); color:var(--fg); text-decoration:none; }
+      .side nav a[aria-current] { background:var(--accent); color:var(--accent-fg); font-weight:600; }
+      .side .soon { margin-left:auto; }
+      .column { flex:1; min-width:0; display:flex; flex-direction:column; }
+      main { flex:1; padding:1.5rem 2.5rem 2.5rem; }
+      .hero { padding:2.5rem; }
+      .hero h1 { font-size:3rem; }
+      footer { padding:1rem 2.5rem; }
+      footer ul { justify-content:flex-start; }
+    }
+    @media (min-width: 64rem) {
+      .hero { grid-template-columns:1fr auto; }
+      .hero img { display:block; }
+      .cards { grid-template-columns:repeat(4, 1fr); }
+    }
+  </style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- The tracker's icons (120-customs-tracker/web/src/components/NavIcon.vue), plus home and forums. -->
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></symbol>
+  <symbol id="i-garage" viewBox="0 0 24 24"><path d="M3 10 12 4l9 6v10H3z"/><path d="M7 20v-6h10v6"/><path d="M7 17h10"/></symbol>
+  <symbol id="i-forums" viewBox="0 0 24 24"><path d="M4 4h12v9H9l-5 4z"/><path d="M19 9h1v11l-4-3h-6"/></symbol>
+  <symbol id="i-builds" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-shops" viewBox="0 0 24 24"><path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-8h10v8"/><path d="M7 17h10"/><path d="M10 9h4"/></symbol>
+  <symbol id="i-service" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-parts" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
+</svg>
+<a class="skip" href="#content">Skip to content</a>
+
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="/"><img src="/brand/logo.png" alt="" width="44" height="44">120 CUSTOMS</a>
+    <nav aria-label="Main">
+      <a href="/" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Home</a>
+      <a href="https://tracker.120customs.com/"><svg class="icon" aria-hidden="true"><use href="#i-garage"/></svg>Tracker</a>
+      <a href="#forums"><svg class="icon" aria-hidden="true"><use href="#i-forums"/></svg>Forums <span class="soon">Soon</span></a>
+      <a href="https://tracker.120customs.com/explore"><svg class="icon" aria-hidden="true"><use href="#i-builds"/></svg>Explore builds</a>
+      <a href="https://tracker.120customs.com/repair-shops"><svg class="icon" aria-hidden="true"><use href="#i-shops"/></svg>Repair shops</a>
+    </nav>
+  </aside>
+
+  <div class="column">
+    <header class="top">
+      <a class="brand" href="/"><img src="/brand/logo.png" alt="" width="32" height="32">120 CUSTOMS</a>
+    </header>
+
+    <main id="content">
+      <div class="page">
+        <section class="hero">
+          <div>
+            <h1>Know what your vehicle needs. Ask when you don’t.</h1>
+            <p>Keep every vehicle you own on schedule with the free 120 Customs tracker. Forums for your vehicle questions are on the way.</p>
+            <div class="actions">
+              <a class="btn primary" href="https://tracker.120customs.com/register">Add your vehicle</a>
+              <a class="btn" href="#forums">About the forums</a>
+            </div>
+          </div>
+          <img src="/brand/logo.png" alt="120 Customs, established 2012" width="200" height="200">
+        </section>
+
+        <section id="tracker" aria-labelledby="tracker-h">
+          <div class="head"><h2 id="tracker-h">The tracker</h2></div>
+          <p class="intro">Your garage, with AI in the passenger seat. Use it in any browser on your phone or computer.</p>
+          <ul class="cards">
+            <li><h3>Add by VIN</h3><p>Type it or snap the door sticker. The year, engine and trim are decoded for you.</p></li>
+            <li><h3>Maintenance that fits</h3><p>Schedules from normal to severe duty, with the oil spec and filter part numbers.</p></li>
+            <li><h3>Builds, mild to wild</h3><p>Describe the goal. AI lays out stages, parts and prices, and flags what else the change affects.</p></li>
+            <li><h3>Fuel and MPG</h3><p>Snap the pump, track real MPG, and get a heads-up when it drops.</p></li>
+          </ul>
+          <p class="links">
+            <a href="https://tracker.120customs.com/">Open the tracker →</a>
+            <a href="https://tracker.120customs.com/explore">See what members are building →</a>
+          </p>
+        </section>
+
+        <section id="forums" aria-labelledby="forums-h">
+          <div class="head"><h2 id="forums-h">The forums</h2><span class="soon">Coming soon</span></div>
+          <p class="intro">A classic message board for vehicle questions. Post what you’re stuck on, get answers from other owners, and find the thread again when the next person has the same problem.</p>
+          <div class="board">
+            <p>What you’ll be able to ask about</p>
+            <ul>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-service"/></svg><div><h3>Maintenance and repair</h3><p>Fluids, intervals, how-tos and jobs that fought back.</p></div></li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-warning"/></svg><div><h3>Diagnosing a problem</h3><p>Noises, leaks, warning lights and trouble codes.</p></div></li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-parts"/></svg><div><h3>Parts and fitment</h3><p>What fits, what doesn’t, and what else you need to change.</p></div></li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-builds"/></svg><div><h3>Builds and mods</h3><p>Lifts, wheels, power, and progress on your project.</p></div></li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <ul>
+        <li><a href="https://tracker.120customs.com/legal/terms">Terms</a></li>
+        <li><a href="https://tracker.120customs.com/legal/privacy">Privacy</a></li>
+        <li><a href="https://tracker.120customs.com/legal/ai-disclaimer">AI disclaimer</a></li>
+        <li><a href="https://tracker.120customs.com/legal/affiliate-disclosure">Sponsors &amp; affiliates</a></li>
+      </ul>
+      <p><span id="year">2026</span> © 120 Customs LLC</p>
+      <script>document.getElementById("year").textContent = new Date().getFullYear()</script>
+    </footer>
+
+    <nav class="bottom" aria-label="Main">
+      <a href="/" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Home</a>
+      <a href="https://tracker.120customs.com/"><svg class="icon" aria-hidden="true"><use href="#i-garage"/></svg>Tracker</a>
+      <a href="#forums"><svg class="icon" aria-hidden="true"><use href="#i-forums"/></svg>Forums</a>
+    </nav>
+  </div>
+</div>
+</body>
+</html>
